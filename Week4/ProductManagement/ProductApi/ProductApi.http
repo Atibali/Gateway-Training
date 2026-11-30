@@ -1,11 +1,26 @@
 @ProductApi_HostAddress = http://localhost:5186
+@ProductReaderToken = test-reader-key
+@ProductWriterToken = test-writer-key
 
 GET {{ProductApi_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###
 
-GET {{ProductApi_HostAddress}}/weatherforecast/
+GET {{ProductApi_HostAddress}}/api/products
 Accept: application/json
+Authorization: Bearer {{ProductReaderToken}}
+
+###
+
+POST {{ProductApi_HostAddress}}/api/products
+Content-Type: application/json
+Authorization: Bearer {{ProductWriterToken}}
+
+{
+  "name": "Test Product",
+  "price": 100,
+  "stock": 3
+}
 
 ###

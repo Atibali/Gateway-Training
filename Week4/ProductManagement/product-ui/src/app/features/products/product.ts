@@ -1,5 +1,5 @@
 import { Injectable,inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Product } from './product.model';
 import { environment } from '../../../environments/environment';
@@ -13,18 +13,34 @@ export class ProductService {
 
   //Get: fetch all products
   getProducts(): Observable<Product[]> {
-    return this.http.get<Product[]>(this.apiUrl);
+    return this.http.get<Product[]>(this.apiUrl, {
+      headers: this.readerHeaders()
+    });
   }
 
   // GET: Fetch product by ID
   getProductById(id: number): Observable<Product> {
-    return this.http.get<Product>(`${this.apiUrl}/${id}`);
+    return this.http.get<Product>(`${this.apiUrl}/${id}`, {
+      headers: this.readerHeaders()
+    });
   }
 
   // POST: Add a new product
   addProduct(product: Product): Observable<Product> {
-    return this.http.post<Product>(this.apiUrl, product);
+    return this.http.post<Product>(this.apiUrl, product, {
+      headers: this.writerHeaders()
+    });
+  }
 
-}
+  private readerHeaders(): HttpHeaders {
+    return environment.readerApiKey
+      ? new HttpHeaders({ Authorization: `Bearer ${environment.readerApiKey}` })
+      : new HttpHeaders();
+  }
 
+  private writerHeaders(): HttpHeaders {
+    return environment.writerApiKey
+      ? new HttpHeaders({ Authorization: `Bearer ${environment.writerApiKey}` })
+      : new HttpHeaders();
+  }
 }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using ProductApi.Models;
+using Microsoft.Extensions.Logging;
 using ProductApi.Services;
 
 namespace ProductApi.Controllers;
@@ -11,10 +12,12 @@ namespace ProductApi.Controllers;
 public class ProductsController : ControllerBase
 {
     private readonly ProductService _service;
+    private readonly ILogger<ProductsController> _logger;
 
-    public ProductsController(ProductService service)
+    public ProductsController(ProductService service,ILogger<ProductsController> logger)
     {
         _service = service;
+        _logger = logger;
     }
 
     // GET: api/products
@@ -22,6 +25,8 @@ public class ProductsController : ControllerBase
     [HttpGet]
     public ActionResult<List<Product>> GetProducts()
     {
+        _logger.LogInformation(
+            "Fetching all products");
         return Ok(_service.GetProducts());
     }
 
@@ -30,10 +35,12 @@ public class ProductsController : ControllerBase
     [HttpGet("{id}")]
     public ActionResult<Product> GetProduct(int id)
     {
+        _logger.LogInformation("Fetching product with ID {ProductId}", id);
         var product = _service.GetProduct(id);
 
         if (product == null)
         {
+            _logger.LogWarning("Product with ID {ProductId} was not found", id);
             return NotFound();
         }
 
