@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using FluentValidation;
 using ProductApi.Models;
 using Microsoft.Extensions.Logging;
 using ProductApi.Services;
@@ -13,11 +14,13 @@ public class ProductsController : ControllerBase
 {
     private readonly ProductService _service;
     private readonly ILogger<ProductsController> _logger;
+    private readonly IValidator<Product> _validator;
 
-    public ProductsController(ProductService service,ILogger<ProductsController> logger)
+    public ProductsController(ProductService service,ILogger<ProductsController> logger,IValidator<Product> validator)
     {
         _service = service;
         _logger = logger;
+        _validator = validator;
     }
 
     // GET: api/products

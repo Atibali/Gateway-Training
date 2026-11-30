@@ -1,12 +1,23 @@
 using Microsoft.AspNetCore.Authentication;
 using ProductApi.Authentication;
+using ProductApi.Models;
 using ProductApi.Services;
+using ProductApi.Validators;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddValidatorsFromAssemblyContaining<ProductValidator>();
+builder.Services.AddHttpLogging(options =>
+{
+    options.LoggingFields =
+        Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.RequestMethod |
+        Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.RequestPath |
+        Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.ResponseStatusCode;
+});
 builder.Services.AddSingleton<IProductRepository, InMemoryProductRepository>();
 builder.Services.AddScoped<ProductService>();
 builder.Services
@@ -28,10 +39,40 @@ builder.Services.AddCors(options=>
 
 var app=builder.Build();
 
+app.UseHttpLogging();
 app.UseCors("AngularPolicy");
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseExceptionHandler(exceptionApp =>
+{
+    exceptionApp.Run(async context =>
+    {
+        var exceptionFeature =
+            context.Features.Get<
+                Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>();
 
+        var logger = context.RequestServices
+            .GetRequiredService<ILogger<Program>>();
+
+        if (exceptionFeature?.Error != null)
+        {
+            logger.LogError(
+                exceptionFeature.Error,
+                "Unhandled exception occurred");
+        }
+
+        context.Response.StatusCode = 500;
+        context.Response.ContentType = "application/json";
+
+        var response = new ApiErrorResponse
+        {
+            Message = "An unexpected error occurred.",
+            TraceId = context.TraceIdentifier
+        };
+
+        await context.Response.WriteAsJsonAsync(response);
+    });
+});
 app.MapControllers();
 
 app.Run();
