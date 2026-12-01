@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using FluentValidation;
+using ProductApi.DTOs;
 using ProductApi.Models;
 using Microsoft.Extensions.Logging;
 using ProductApi.Services;
@@ -26,17 +27,17 @@ public class ProductsController : ControllerBase
     // GET: api/products
     [Authorize(Roles = "ProductReader,ProductWriter")]
     [HttpGet]
-    public ActionResult<List<Product>> GetProducts()
+    public ActionResult<IReadOnlyList<ProductResponse>> GetProducts()
     {
         _logger.LogInformation(
             "Fetching all products");
-        return Ok(_service.GetProducts());
+        return Ok(_service.GetProducts().Select(ToResponse).ToArray());
     }
 
     // GET: api/products/1
     [Authorize(Roles = "ProductReader,ProductWriter")]
     [HttpGet("{id}")]
-    public ActionResult<Product> GetProduct(int id)
+    public ActionResult<ProductResponse> GetProduct(int id)
     {
         _logger.LogInformation("Fetching product with ID {ProductId}", id);
         var product = _service.GetProduct(id);
@@ -47,18 +48,24 @@ public class ProductsController : ControllerBase
             return NotFound();
         }
 
-        return Ok(product);
+        return Ok(ToResponse(product));
     }
 
     // POST: api/products
     [Authorize(Roles = "ProductWriter")]
     [HttpPost]
-    public ActionResult<Product> CreateProduct(Product product)
+    public ActionResult<ProductResponse> CreateProduct(CreateProductRequest request)
     {
         try
         {
-            var created = _service.AddProduct(product);
-            return CreatedAtAction(nameof(GetProduct), new { id = created.Id }, created);
+            var created = _service.AddProduct(new Product
+            {
+                Name = request.Name,
+                Price = request.Price,
+                Stock = request.Stock
+            });
+            var response = ToResponse(created);
+            return CreatedAtAction(nameof(GetProduct), new { id = created.Id }, response);
         }
         catch (DuplicateProductNameException)
         {
@@ -69,12 +76,17 @@ public class ProductsController : ControllerBase
     // PUT: api/products/1
     [Authorize(Roles = "ProductWriter")]
     [HttpPut("{id}")]
-    public ActionResult<Product> UpdateProduct(int id, Product product)
+    public ActionResult<ProductResponse> UpdateProduct(int id, UpdateProductRequest request)
     {
         try
         {
-            var updated = _service.UpdateProduct(id, product);
-            return updated is null ? NotFound() : Ok(updated);
+            var updated = _service.UpdateProduct(id, new Product
+            {
+                Name = request.Name,
+                Price = request.Price,
+                Stock = request.Stock
+            });
+            return updated is null ? NotFound() : Ok(ToResponse(updated));
         }
         catch (DuplicateProductNameException)
         {
@@ -88,5 +100,16 @@ public class ProductsController : ControllerBase
     public IActionResult DeleteProduct(int id)
     {
         return _service.DeleteProduct(id) ? NoContent() : NotFound();
+    }
+
+    private static ProductResponse ToResponse(Product product)
+    {
+        return new ProductResponse
+        {
+            Id = product.Id,
+            Name = product.Name,
+            Price = product.Price,
+            Stock = product.Stock
+        };
     }
 }

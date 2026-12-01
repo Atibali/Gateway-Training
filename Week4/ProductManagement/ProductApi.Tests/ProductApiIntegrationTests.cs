@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
-using ProductApi.Models;
+using ProductApi.DTOs;
 
 namespace ProductApi.Tests;
 
@@ -29,28 +29,29 @@ public class ProductApiIntegrationTests : IClassFixture<ProductApiFactory>
     [Fact]
     public async Task CrudFlow_CreatesReadsUpdatesAndDeletesProduct()
     {
-        var product = NewProduct($"crud-{Guid.NewGuid():N}");
+        var product = NewCreateRequest($"crud-{Guid.NewGuid():N}");
 
         var createResponse = await _writerClient.PostAsJsonAsync("/api/products", product);
 
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
-        var created = await createResponse.Content.ReadFromJsonAsync<Product>();
+        var created = await createResponse.Content.ReadFromJsonAsync<ProductResponse>();
         Assert.NotNull(created);
         Assert.True(created.Id > 0);
         Assert.Equal(product.Name, created.Name);
+        Assert.Equal(product.Stock, created.Stock);
 
         var readResponse = await _writerClient.GetAsync($"/api/products/{created.Id}");
         Assert.Equal(HttpStatusCode.OK, readResponse.StatusCode);
-        var readProduct = await readResponse.Content.ReadFromJsonAsync<Product>();
+        var readProduct = await readResponse.Content.ReadFromJsonAsync<ProductResponse>();
         Assert.NotNull(readProduct);
         Assert.Equal(created.Id, readProduct.Id);
 
-        var updatedInput = NewProduct($"updated-{Guid.NewGuid():N}");
+        var updatedInput = NewUpdateRequest($"updated-{Guid.NewGuid():N}");
         var updateResponse = await _writerClient.PutAsJsonAsync(
             $"/api/products/{created.Id}",
             updatedInput);
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
-        var updated = await updateResponse.Content.ReadFromJsonAsync<Product>();
+        var updated = await updateResponse.Content.ReadFromJsonAsync<ProductResponse>();
         Assert.NotNull(updated);
         Assert.Equal(updatedInput.Name, updated.Name);
         Assert.Equal(created.Id, updated.Id);
@@ -75,7 +76,7 @@ public class ProductApiIntegrationTests : IClassFixture<ProductApiFactory>
     {
         var response = await _readerClient.PostAsJsonAsync(
             "/api/products",
-            NewProduct($"reader-{Guid.NewGuid():N}"));
+            NewCreateRequest($"reader-{Guid.NewGuid():N}"));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -91,7 +92,7 @@ public class ProductApiIntegrationTests : IClassFixture<ProductApiFactory>
     [Fact]
     public async Task CreateProduct_WithDuplicateNameReturnsConflict()
     {
-        var product = NewProduct($"duplicate-{Guid.NewGuid():N}");
+        var product = NewCreateRequest($"duplicate-{Guid.NewGuid():N}");
         var firstResponse = await _writerClient.PostAsJsonAsync("/api/products", product);
         Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
 
@@ -101,9 +102,14 @@ public class ProductApiIntegrationTests : IClassFixture<ProductApiFactory>
         Assert.Equal(HttpStatusCode.Conflict, duplicateResponse.StatusCode);
     }
 
-    private static Product NewProduct(string name)
+    private static CreateProductRequest NewCreateRequest(string name)
     {
-        return new Product { Name = name, Price = 100, Stock = 3 };
+        return new CreateProductRequest { Name = name, Price = 100, Stock = 3 };
+    }
+
+    private static UpdateProductRequest NewUpdateRequest(string name)
+    {
+        return new UpdateProductRequest { Name = name, Price = 100, Stock = 3 };
     }
 }
 
