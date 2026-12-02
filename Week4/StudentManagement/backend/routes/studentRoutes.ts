@@ -1,35 +1,31 @@
 import { Router } from "express";
-import { z } from "zod";
+import { AppError } from "../middleware/AppError";
 import { authenticate } from "../middleware/authMiddleware";
 import { authorize } from "../middleware/roleMiddleware";
-import { AppError } from "../middleware/AppError";
 import { validateBody } from "../middleware/validateBody";
-import { Student } from "../models/Student";
+import { createStudentRequestSchema, studentIdSchema } from "../models/StudentDto";
+import { studentService } from "../services/studentServiceInstance";
 
 const router = Router();
-const studentSchema = z.object({
-  name: z.string().trim().min(3, "Name must contain at least 3 characters"),
-  email: z.string().trim().email(),
-  course: z.string().trim().min(1),
-});
 
 router.use(authenticate);
 
 router.get("/", async (_req, res) => {
-  const students = await Student.find().sort({ createdAt: -1 });
+  const students = await studentService.getAll();
   return res.json(students);
 });
 
-router.post("/", authorize("Admin", "Teacher"), validateBody(studentSchema), async (req, res) => {
-  const student = await Student.create(req.body);
+router.post("/", authorize("Admin", "Teacher"), validateBody(createStudentRequestSchema), async (req, res) => {
+  const student = await studentService.create(req.body);
   return res.status(201).json(student);
 });
 
 router.delete("/:id", authorize("Admin"), async (req, res) => {
-  const student = await Student.findByIdAndDelete(req.params.id);
-  if (!student) {
-    throw new AppError("Student not found", 404);
+  const parsedId = studentIdSchema.safeParse(req.params.id);
+  if (!parsedId.success) {
+    throw new AppError("Invalid student ID", 400);
   }
+  await studentService.delete(parsedId.data);
   return res.status(204).end();
 });
 

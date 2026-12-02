@@ -1,14 +1,14 @@
 import apiClient from "../api/apiClient";
-import type { CreateStudentDto, Student } from "../models/Student";
+import type { CreateStudentRequest, StudentResponse } from "../models/Student";
 
 export const studentService = {
-  getAll: async (): Promise<Student[]> => {
-    const response = await apiClient.get<Student[]>("/students");
+  getAll: async (): Promise<StudentResponse[]> => {
+    const response = await apiClient.get<StudentResponse[]>("/students");
     return response.data;
   },
 
-  create: async (student: CreateStudentDto): Promise<Student> => {
-    const response = await apiClient.post<Student>("/students", student);
+  create: async (student: CreateStudentRequest): Promise<StudentResponse> => {
+    const response = await apiClient.post<StudentResponse>("/students", student);
     return response.data;
   },
 };

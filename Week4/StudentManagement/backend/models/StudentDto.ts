@@ -1,0 +1,31 @@
+import { z } from "zod";
+
+export const createStudentRequestSchema = z.object({
+  name: z.string().trim().min(3, "Name must contain at least 3 characters"),
+  email: z.string().trim().email(),
+  course: z.string().trim().min(1),
+});
+export const studentIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid student ID");
+
+export type CreateStudentRequest = z.infer<typeof createStudentRequestSchema>;
+
+export interface StudentResponse {
+  _id: string;
+  name: string;
+  email: string;
+  course: string;
+}
+
+export function toStudentResponse(student: {
+  _id: { toString(): string };
+  name: string;
+  email: string;
+  course: string;
+}): StudentResponse {
+  return {
+    _id: student._id.toString(),
+    name: student.name,
+    email: student.email,
+    course: student.course,
+  };
+}

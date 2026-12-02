@@ -1,8 +1,8 @@
-export interface Student {
+export interface StudentResponse {
   _id: string;
   name: string;
   email: string;
   course: string;
 }
 
-export type CreateStudentDto = Omit<Student, "_id">;
+export type CreateStudentRequest = Omit<StudentResponse, "_id">;

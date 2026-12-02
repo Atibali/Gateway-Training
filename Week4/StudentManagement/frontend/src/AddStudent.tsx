@@ -1,14 +1,16 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { studentService } from "./services/studentService";
-import type { CreateStudentDto, Student } from "./models/Student";
+import type { CreateStudentRequest, StudentResponse } from "./models/Student";
 import axios from "axios";
+import { getFriendlyErrorMessage } from "./utils/errorMessage";
+import { useToast } from "./components/useToast";
 
 interface AddStudentProps {
-  onCreated: (student: Student) => void;
+  onCreated: (student: StudentResponse) => void;
 }
 
 function AddStudent({ onCreated }: AddStudentProps) {
-  const [form, setForm] = useState<CreateStudentDto>({
+  const [form, setForm] = useState<CreateStudentRequest>({
     name: "",
     email: "",
     course: "",
@@ -16,7 +18,7 @@ function AddStudent({ onCreated }: AddStudentProps) {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState("");
+  const { showToast } = useToast();
 
   const handleChange = (
     e: ChangeEvent<HTMLInputElement>
@@ -33,14 +35,13 @@ function AddStudent({ onCreated }: AddStudentProps) {
     e.preventDefault();
 
     setErrors({});
-    setSuccess("");
 
     try {
       setLoading(true);
 
       const student = await studentService.create(form);
 
-      setSuccess("Student added successfully!");
+      showToast("Student added successfully.");
       onCreated(student);
 
       setForm({
@@ -49,21 +50,16 @@ function AddStudent({ onCreated }: AddStudentProps) {
         course: "",
       });
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        const serverErrors = err.response?.data?.errors;
-
-        if (serverErrors) {
-          setErrors(serverErrors);
-        } else {
-          setErrors({
-            general: err.response?.data?.message || "Failed to add student",
-          });
-        }
-      } else {
-        setErrors({
-          general: "Something went wrong.",
-        });
+      const responseErrors = axios.isAxiosError(err) ? err.response?.data?.errors : undefined;
+      const fieldErrors = toFieldErrors(responseErrors);
+      setErrors(fieldErrors);
+      const message = Object.keys(fieldErrors).length
+        ? "Please check the highlighted fields."
+        : getFriendlyErrorMessage(err, "Failed to add student. Please try again.");
+      if (!Object.keys(fieldErrors).length) {
+        setErrors({ general: message });
       }
+      showToast(message, "error");
     } finally {
       setLoading(false);
     }
@@ -83,7 +79,7 @@ function AddStudent({ onCreated }: AddStudentProps) {
         required
       />
       </label>
-      {errors.name && <p>{errors.name}</p>}
+      {errors.name && <p role="alert">{errors.name}</p>}
 
       <label>
       Email
@@ -96,7 +92,7 @@ function AddStudent({ onCreated }: AddStudentProps) {
         required
       />
       </label>
-      {errors.email && <p>{errors.email}</p>}
+      {errors.email && <p role="alert">{errors.email}</p>}
 
       <label>
       Course
@@ -108,16 +104,40 @@ function AddStudent({ onCreated }: AddStudentProps) {
         required
       />
       </label>
-      {errors.course && <p>{errors.course}</p>}
+      {errors.course && <p role="alert">{errors.course}</p>}
 
-      {errors.general && <p>{errors.general}</p>}
-      {success && <p>{success}</p>}
+      {errors.general && <p role="alert">{errors.general}</p>}
 
       <button disabled={loading}>
         {loading ? "Saving..." : "Add Student"}
       </button>
     </form>
   );
+}
+
+function toFieldErrors(errors: unknown): Record<string, string> {
+  if (Array.isArray(errors)) {
+    return Object.fromEntries(
+      errors.flatMap((error) =>
+        typeof error === "object" &&
+        error !== null &&
+        "field" in error &&
+        "message" in error &&
+        typeof error.field === "string" &&
+        typeof error.message === "string"
+          ? [[error.field, error.message]]
+          : []
+      )
+    );
+  }
+
+  if (typeof errors === "object" && errors !== null) {
+    return Object.fromEntries(
+      Object.entries(errors).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+    );
+  }
+
+  return {};
 }
 
 export default AddStudent;

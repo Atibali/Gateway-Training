@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import { authService } from "../services/authService";
 import { authStorage } from "../auth/authStorage";
+import { getFriendlyErrorMessage } from "../utils/errorMessage";
 
 function Login() {
   const [email, setEmail] = useState("");
@@ -25,12 +25,8 @@ function Login() {
       authStorage.setToken(result.token);
       authStorage.setUser(result.user);
       navigate("/dashboard", { replace: true });
-    } catch (error) {
-      if (axios.isAxiosError(error) && !error.response) {
-        setError("Cannot reach the API. Check that the backend is running.");
-      } else {
-        setError("Invalid email or password.");
-      }
+    } catch (error: unknown) {
+      setError(getFriendlyErrorMessage(error, "Invalid email or password."));
     } finally {
       setLoading(false);
     }
@@ -64,7 +60,7 @@ function Login() {
         />
       </label>
 
-      {error && <p>{error}</p>}
+      {error && <p role="alert">{error}</p>}
 
       <button type="submit" disabled={loading}>
         {loading ? "Signing in..." : "Login"}

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { studentService } from "./services/studentService";
-import type { Student } from "./models/Student";
+import type { StudentResponse } from "./models/Student";
 import { authStorage } from "./auth/authStorage";
 import AddStudent from "./AddStudent";
+import { getFriendlyErrorMessage } from "./utils/errorMessage";
 
 function StudentList() {
-  const [students, setStudents] = useState<Student[]>([]);
+  const [students, setStudents] = useState<StudentResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -15,8 +16,8 @@ function StudentList() {
       .then((data) => {
         if (active) setStudents(data);
       })
-      .catch(() => {
-        if (active) setError("Failed to load students.");
+      .catch((requestError: unknown) => {
+        if (active) setError(getFriendlyErrorMessage(requestError, "Failed to load students."));
       })
       .finally(() => {
         if (active) setLoading(false);

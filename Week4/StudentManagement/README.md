@@ -81,3 +81,11 @@ The API uses Morgan's `tiny` format to log incoming HTTP requests. Pino handles 
 ## Backend errors and validation
 
 The Express error middleware returns a consistent `{ success, message, statusCode }` response and includes field errors for invalid request bodies. `AppError` lets routes and middleware send expected errors, while unexpected errors are logged with Pino and return a generic 500 response. Zod schemas validate student creation and login requests through the shared `validateBody` middleware.
+
+## Response models and service rules
+
+Student creation accepts a Zod-validated `CreateStudentRequest`; list and create endpoints return the explicit `StudentResponse` shape, omitting database-only fields. `studentService` normalizes email addresses, rejects duplicates, and reports missing records. Its repository dependency is replaceable in unit tests, so these rules can be tested without MongoDB.
+
+## React error handling
+
+The app is wrapped in an `ErrorBoundary` for render-time failures. `getFriendlyErrorMessage` converts API errors into user-facing messages without exposing server details, and `ToastProvider` displays dismissible success/error notifications (for example, after creating a student).
