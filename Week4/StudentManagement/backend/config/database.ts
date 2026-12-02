@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { logger } from "./logger";
 
 export async function connectDatabase(): Promise<void> {
   const uri = process.env.MONGODB_URI;
@@ -7,5 +8,5 @@ export async function connectDatabase(): Promise<void> {
   }
 
   await mongoose.connect(uri);
-  console.log("Connected to MongoDB");
+  logger.info("Connected to MongoDB");
 }

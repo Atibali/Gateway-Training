@@ -73,3 +73,11 @@ npm run test:coverage
 ```
 
 The backend tests use Supertest to check Express responses without connecting to MongoDB. The frontend tests use React Testing Library and a mocked async login request. Both packages use Vitest; coverage output is printed in the terminal and saved as an HTML report under `coverage/`.
+
+## Backend logging
+
+The API uses Morgan's `tiny` format to log incoming HTTP requests. Pino handles application events such as startup, database connection, and errors; set `LOG_LEVEL` to adjust its log level (for example, `debug`).
+
+## Backend errors and validation
+
+The Express error middleware returns a consistent `{ success, message, statusCode }` response and includes field errors for invalid request bodies. `AppError` lets routes and middleware send expected errors, while unexpected errors are logged with Pino and return a generic 500 response. Zod schemas validate student creation and login requests through the shared `validateBody` middleware.

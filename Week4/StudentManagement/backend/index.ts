@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { connectDatabase } from "./config/database";
+import { logger } from "./config/logger";
 import { createApp } from "./app";
 
 async function startServer(): Promise<void> {
@@ -10,10 +11,10 @@ async function startServer(): Promise<void> {
   await connectDatabase();
 
   const port = Number(process.env.PORT) || 5000;
-  createApp().listen(port, () => console.log(`API listening on port ${port}`));
+  createApp().listen(port, () => logger.info({ port }, "API listening"));
 }
 
 startServer().catch((error: unknown) => {
-  console.error("Could not start the API:", error);
+  logger.fatal({ err: error }, "Could not start the API");
   process.exitCode = 1;
 });

@@ -14,6 +14,41 @@ describe("API health check", () => {
     const response = await request(createApp()).get("/api/missing");
 
     expect(response.status).toBe(404);
-    expect(response.body).toEqual({ message: "API route not found" });
+    expect(response.body).toEqual({
+      success: false,
+      message: "API route not found",
+      statusCode: 404,
+    });
+  });
+
+  it("returns structured validation errors for an invalid login body", async () => {
+    const response = await request(createApp())
+      .post("/api/auth/login")
+      .send({ email: "not-an-email", password: "" });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      success: false,
+      message: "Validation failed",
+      statusCode: 400,
+      errors: expect.arrayContaining([
+        expect.objectContaining({ field: "email" }),
+        expect.objectContaining({ field: "password" }),
+      ]),
+    });
+  });
+
+  it("returns a structured 400 for malformed JSON", async () => {
+    const response = await request(createApp())
+      .post("/api/auth/login")
+      .set("Content-Type", "application/json")
+      .send("{invalid");
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      success: false,
+      message: "Invalid JSON request body",
+      statusCode: 400,
+    });
   });
 });
