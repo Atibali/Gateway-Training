@@ -74,6 +74,66 @@ npm run test:coverage
 
 The backend tests use Supertest to check Express responses without connecting to MongoDB. The frontend tests use React Testing Library and a mocked async login request. Both packages use Vitest; coverage output is printed in the terminal and saved as an HTML report under `coverage/`.
 
+## Playwright automation
+
+From the StudentManagement project folder, install the automation dependencies and Chromium once:
+
+```powershell
+cd automation
+npm install
+npx playwright install chromium
+```
+
+Run the browser tests from the `automation` folder. Each run also writes JUnit XML to `automation\test-results\junit.xml`, which CI systems can consume. Generate/open the interactive Allure report with the following commands:
+
+```powershell
+npx playwright test
+npm run allure:generate
+npm run allure:open
+```
+
+Playwright starts the Vite frontend on `http://localhost:5173` for the tests and points it at the API base URL `http://localhost:5000/api`. Tests that exercise authenticated API operations require the backend, a configured MongoDB connection, and suitable test credentials. Set `PLAYWRIGHT_BASE_URL` to use a different frontend URL or `VITE_API_URL` to use a different API URL.
+
+The login rejection test uses Faker to generate a fresh email and password on each run, then verifies that the frontend submits them and displays the expected error. Its API response is mocked, so this test does not require backend credentials or MongoDB.
+
+### Playwright Test Agents (VS Code)
+
+From the `automation` folder, generate Playwright's Planner, Generator, and Healer agent definitions:
+
+```powershell
+npm run agents:init
+```
+
+This creates agent files under the repository's `.github\agents` folder, where VS Code can discover them. In VS Code, try this workflow:
+
+1. Ask the **Playwright planner**: “Plan a test for required-field validation on the login form. Use `Week4/StudentManagement/automation/tests/auth.spec.ts` as the seed and save the plan to `Week4/StudentManagement/specs/login-validation.md`.”
+2. Ask the **Playwright generator**: “Generate a Playwright test from `Week4/StudentManagement/specs/login-validation.md` at `Week4/StudentManagement/automation/tests/login-validation.spec.ts`. Keep it independent of the backend.”
+3. If the test fails, ask the **Playwright healer** to repair that test, then review and run the change with `npx playwright test`.
+
+Regenerate the agent definitions after upgrading Playwright so they stay aligned with the installed version.
+
+## Schemathesis API contract testing
+
+The starter contract covers `GET /api/health`, an endpoint that does not query MongoDB or require authentication. Schemathesis generates requests from the OpenAPI document and checks that the live API response matches its documented status and JSON shape. The normal backend startup still requires its configured MongoDB connection.
+
+Start the backend in one PowerShell terminal:
+
+```powershell
+cd Week4\StudentManagement\backend
+npm run dev
+```
+
+In another terminal, install Schemathesis and run the contract check:
+
+```powershell
+cd Week4\StudentManagement\api-contract
+python -m pip install -r requirements.txt
+$env:PYTHONIOENCODING = "utf-8"
+st run openapi.yaml --url http://localhost:5000/api --exclude-checks unsupported_method
+```
+
+The backend must have `JWT_SECRET` and MongoDB configured as usual. The sample excludes Schemathesis' `unsupported_method` check because the current Express fallback returns `404` (rather than `405`) for undocumented methods; remove that option to have Schemathesis report the difference. The contract is maintained in `api-contract\openapi.yaml`; add operations and their documented responses there as the API contract grows. The starter example intentionally excludes student and login operations, which require authentication and/or database test data.
+
 ## Backend logging
 
 The API uses Morgan's `tiny` format to log incoming HTTP requests. Pino handles application events such as startup, database connection, and errors; set `LOG_LEVEL` to adjust its log level (for example, `debug`).

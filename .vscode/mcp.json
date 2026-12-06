@@ -1,0 +1,16 @@
+{
+  "servers": {
+    "playwright-test": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "Week4/StudentManagement/automation/node_modules/@playwright/test/cli.js",
+        "run-test-mcp-server",
+        "--config",
+        "Week4/StudentManagement/automation/playwright.config.ts",
+        "--headless"
+      ]
+    }
+  },
+  "inputs": []
+}
