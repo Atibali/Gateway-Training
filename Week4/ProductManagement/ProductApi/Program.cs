@@ -15,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddValidatorsFromAssemblyContaining<ProductValidator>();
+builder.Services.AddMemoryCache();
 builder.Services.AddHttpLogging(options =>
 {
     options.LoggingFields =
