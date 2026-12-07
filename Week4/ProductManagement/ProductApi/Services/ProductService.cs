@@ -1,3 +1,4 @@
+using ProductApi.DTOs;
 using ProductApi.Models;
 
 namespace ProductApi.Services;
@@ -22,6 +23,11 @@ public class ProductService
     public IReadOnlyList<Product> GetProducts()
     {
         return _repository.GetAll();
+    }
+
+    public IReadOnlyList<ProductReviewSummary> GetReviewSummaries()
+    {
+        return _repository.GetReviewSummaries();
     }
 
     public Product? GetProduct(int id)

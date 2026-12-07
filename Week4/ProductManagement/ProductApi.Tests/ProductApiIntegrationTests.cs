@@ -90,6 +90,18 @@ public class ProductApiIntegrationTests : IClassFixture<ProductApiFactory>
     }
 
     [Fact]
+    public async Task GetReviewSummaries_ReturnsProjectedReviewCounts()
+    {
+        var response = await _readerClient.GetAsync("/api/products/review-summary");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var summaries = await response.Content.ReadFromJsonAsync<ProductReviewSummary[]>();
+        Assert.NotNull(summaries);
+        var laptop = Assert.Single(summaries, summary => summary.ProductName == "Laptop");
+        Assert.Equal(2, laptop.ReviewCount);
+    }
+
+    [Fact]
     public async Task CreateProduct_WithDuplicateNameReturnsConflict()
     {
         var product = NewCreateRequest($"duplicate-{Guid.NewGuid():N}");
@@ -115,6 +127,10 @@ public class ProductApiIntegrationTests : IClassFixture<ProductApiFactory>
 
 public sealed class ProductApiFactory : WebApplicationFactory<Program>
 {
+    private readonly string _databasePath = Path.Combine(
+        Path.GetTempPath(),
+        $"ProductApiTests-{Guid.NewGuid():N}.db");
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration((_, configuration) =>
@@ -122,8 +138,16 @@ public sealed class ProductApiFactory : WebApplicationFactory<Program>
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Authentication:ApiKeys:ProductReader"] = "test-reader-key",
-                ["Authentication:ApiKeys:ProductWriter"] = "test-writer-key"
+                ["Authentication:ApiKeys:ProductWriter"] = "test-writer-key",
+                ["ConnectionStrings:ProductDatabase"] = $"Data Source={_databasePath}"
             });
         });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && File.Exists(_databasePath))
+            File.Delete(_databasePath);
     }
 }

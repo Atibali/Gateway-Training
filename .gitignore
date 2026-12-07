@@ -1,6 +1,7 @@
 bin/
 obj/
 .vs/
+**/ProductManagement.db*
 node_modules/
 package.json
 package-lock.json

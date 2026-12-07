@@ -15,4 +15,6 @@ public class Product
 
     [Range(0, 10000)]
     public int Stock { get; set; }
+
+    public ICollection<ProductReview> Reviews { get; set; } = new List<ProductReview>();
 }

@@ -34,6 +34,13 @@ public class ProductsController : ControllerBase
         return Ok(_service.GetProducts().Select(ToResponse).ToArray());
     }
 
+    [Authorize(Roles = "ProductReader,ProductWriter")]
+    [HttpGet("review-summary")]
+    public ActionResult<IReadOnlyList<ProductReviewSummary>> GetReviewSummaries()
+    {
+        return Ok(_service.GetReviewSummaries());
+    }
+
     // GET: api/products/1
     [Authorize(Roles = "ProductReader,ProductWriter")]
     [HttpGet("{id}")]

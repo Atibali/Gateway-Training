@@ -1,9 +1,13 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.EntityFrameworkCore;
+using ProductApi.Data;
 using ProductApi.Authentication;
 using ProductApi.Models;
 using ProductApi.Services;
 using ProductApi.Validators;
 using FluentValidation;
+
+SQLitePCL.Batteries_V2.Init();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,7 +22,11 @@ builder.Services.AddHttpLogging(options =>
         Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.RequestPath |
         Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.ResponseStatusCode;
 });
-builder.Services.AddSingleton<IProductRepository, InMemoryProductRepository>();
+var productDatabaseConnection = builder.Configuration.GetConnectionString("ProductDatabase")
+    ?? throw new InvalidOperationException("The ProductDatabase connection string is not configured.");
+builder.Services.AddDbContext<ProductDbContext>(options =>
+    options.UseSqlite(productDatabaseConnection));
+builder.Services.AddScoped<IProductRepository, EfProductRepository>();
 builder.Services.AddScoped<ProductService>();
 builder.Services
     .AddAuthentication("ApiKey")
@@ -38,6 +46,12 @@ builder.Services.AddCors(options=>
 });
 
 var app=builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ProductDbContext>();
+    db.Database.EnsureCreated();
+}
 
 app.UseHttpLogging();
 app.UseCors("AngularPolicy");
