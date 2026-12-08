@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 import { Product } from '../product.model';
@@ -9,17 +9,18 @@ import { ProductService } from '../product';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './product-list.html',
-  styleUrl: './product-list.css'
+  styleUrl: './product-list.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProductList implements OnInit {
+export class ProductListComponent implements OnInit {
 
   private productService = inject(ProductService);
 
-  products = signal<Product[]>([]);
+  readonly products = signal<readonly Product[]>([]);
 
-  isLoading = signal(false);
+  readonly isLoading = signal(false);
 
-  errorMessage = signal('');
+  readonly errorMessage = signal('');
 
   ngOnInit(): void {
     this.loadProducts();
@@ -31,7 +32,7 @@ export class ProductList implements OnInit {
 
     this.productService.getProducts().subscribe({
       next: (data) => {
-        this.products.set(data);
+        this.products.set([...data]);
         this.isLoading.set(false);
       },
 

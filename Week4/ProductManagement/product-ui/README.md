@@ -36,6 +36,17 @@ ng build
 
 This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
 
+### Initial bundle comparison
+
+Measured with `ng build --configuration production`:
+
+| Build | Initial raw size | Estimated transfer size |
+| --- | ---: | ---: |
+| Before lazy routes | 228.43 kB | 62.67 kB |
+| After lazy routes | 241.48 kB | 68.67 kB |
+
+The Products and Reports pages now load in separate lazy chunks (3.01 kB and 417 bytes raw, respectively). The initial total is larger because this app did not previously use Angular Router; its bootstrap overhead exceeds the page code deferred. The product page itself is no longer part of the initial chunks.
+
 ## Running unit tests
 
 To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:

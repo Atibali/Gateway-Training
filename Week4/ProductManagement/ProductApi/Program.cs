@@ -16,6 +16,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddValidatorsFromAssemblyContaining<ProductValidator>();
 builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpLogging(options =>
 {
     options.LoggingFields =
@@ -29,6 +30,7 @@ builder.Services.AddDbContext<ProductDbContext>(options =>
     options.UseSqlite(productDatabaseConnection));
 builder.Services.AddScoped<IProductRepository, EfProductRepository>();
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<ProductOfferService>();
 builder.Services
     .AddAuthentication("ApiKey")
     .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>("ApiKey", _ => { });
