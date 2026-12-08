@@ -38,3 +38,23 @@
 | Day 3 - November 25 | Product API testing and coverage |
 | Day 4 - November 26 | Student management frontend and backend development |
 | Day 5 - November 27 | Authentication, role-based access, and application testing |
+| Day 6 - November 28 | Built the .NET 10/Angular Help Desk foundation and verified APIs, database, and tests. [Help Desk](https://github.com/Atibali/HelpDesk) · [EOD report](Week4/EOD-Report-28-11-26-Atibali-Saiyed.pdf) |
+| Day 7 - November 29 | Implemented JWT authentication and Angular login flows; backend and frontend tests passed. [Help Desk](https://github.com/Atibali/HelpDesk) · [EOD report](Week4/EOD-Report-29-11-26-Atibali-Saiyed.pdf) |
+
+## Week 5
+
+| Day | Tasks and code |
+|---|---|
+| November 30 | Improved logging, validation, and testing; added Help Desk user and department management. [Help Desk](https://github.com/Atibali/HelpDesk) · [Product Management](Week4/ProductManagement/) · [EOD report](Week5/EOD-Report-30-11-26-Atibali-Saiyed.pdf) |
+| December 1 | Built employee ticket creation and studied DTOs, Playwright, and API contract testing. [Help Desk](https://github.com/Atibali/HelpDesk) · [Product Management](Week4/ProductManagement/) · [EOD report](Week5/EOD-Report-1-12-26-Atibali-Saiyed.pdf) |
+| December 2 | Implemented secure ticket attachments and practiced Express/React error handling. [Help Desk](https://github.com/Atibali/HelpDesk) · [Student Management](Week4/StudentManagement/) · [EOD report](Week5/EOD-Report-2-12-26-Atibali-Saiyed.pdf) |
+| December 3 | Added searchable, paginated ticket lists and details with tests. [Help Desk commit](https://github.com/Atibali/HelpDesk/commit/8c7c8938feb976fd649ebd96d17d31efb6b92e09) · [EOD report](Week5/EOD-Report-3-12-26-Atibali-Saiyed.pdf) |
+| December 4 | Added role-based ticket workflow actions and comments. [Help Desk commit](https://github.com/Atibali/HelpDesk/commit/22c5926fdc92d92e91af6a257bca231ab9ad31cd) · [EOD report](Week5/EOD-Report-4-12-26-Atibali-Saiyed.pdf) |
+| December 5 | Built support assignment and team capacity management. [Help Desk](https://github.com/Atibali/HelpDesk) · [EOD report](Week5/EOD-Report-5-12-26-Atibali-Saiyed.pdf) |
+| December 6 | Refined ticket UI, added CI workflows, and practiced advanced Playwright testing. [Help Desk](https://github.com/Atibali/HelpDesk) · [Student Management](Week4/StudentManagement/) · [EOD report](Week5/EOD-Report-6-12-26-Atibali-Saiyed.pdf) |
+
+## Week 6
+
+| Day | Tasks and code |
+|---|---|
+| December 7 | Optimized EF Core APIs and built a priority-based ticket queue with assignment and capacity checks. [Help Desk](https://github.com/Atibali/HelpDesk) · [Product Management](Week4/ProductManagement/) · [EOD report](Week6/EOD-Report-7-12-26-Atibali-Saiyed.pdf) |
