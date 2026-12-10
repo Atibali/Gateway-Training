@@ -26,6 +26,7 @@ describe("student request and response models", () => {
       name: "Student Name",
       email: "student@example.com",
       course: "Computer Science",
+      createdAt: new Date("2025-01-02T03:04:05-05:00"),
       __v: 0,
     };
 
@@ -34,6 +35,7 @@ describe("student request and response models", () => {
       name: "Student Name",
       email: "student@example.com",
       course: "Computer Science",
+      createdAt: "2025-01-02T08:04:05.000Z",
     });
   });
 

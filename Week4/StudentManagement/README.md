@@ -154,6 +154,10 @@ The student list now demonstrates query optimization in the running app: it load
 
 The paginated student list uses a bounded 30-second in-memory cache. Successful student creation or deletion invalidates cached pages; the TTL also expires old entries. The cache stores only paginated list results, not authentication or write responses, and is local to one API process. See `backend\utils\ttlCache.ts` and `backend\services\studentServiceInstance.ts`.
 
+## JavaScript dates and testing (learning example)
+
+Student responses include `createdAt` as a UTC ISO string. The list formats that timestamp and calculates elapsed days in `frontend\src\utils\studentDate.ts`; its tests use Vitest fake timers to verify the result as time advances.
+
 ## React error handling
 
 The app is wrapped in an `ErrorBoundary` for render-time failures. `getFriendlyErrorMessage` converts API errors into user-facing messages without exposing server details, and `ToastProvider` displays dismissible success/error notifications (for example, after creating a student).

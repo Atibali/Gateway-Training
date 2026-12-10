@@ -4,6 +4,7 @@ import type { StudentResponse } from "./models/Student";
 import { authStorage } from "./auth/authStorage";
 import AddStudent from "./AddStudent";
 import { getFriendlyErrorMessage } from "./utils/errorMessage";
+import { formatStudentCreationDate } from "./utils/studentDate";
 
 const PAGE_SIZE = 10;
 
@@ -61,6 +62,7 @@ function StudentList() {
             <h3>{student.name}</h3>
             <p>{student.email}</p>
             <p>{student.course}</p>
+            <p>Created {formatStudentCreationDate(student.createdAt)}</p>
           </li>
         ))}
       </ul>

@@ -19,6 +19,7 @@ export interface StudentResponse {
   name: string;
   email: string;
   course: string;
+  createdAt: string;
 }
 
 export interface StudentPageData {
@@ -31,11 +32,13 @@ export function toStudentResponse(student: {
   name: string;
   email: string;
   course: string;
+  createdAt: Date;
 }): StudentResponse {
   return {
     _id: student._id.toString(),
     name: student.name,
     email: student.email,
     course: student.course,
+    createdAt: student.createdAt.toISOString(),
   };
 }

@@ -3,6 +3,7 @@ export interface StudentResponse {
   name: string;
   email: string;
   course: string;
+  createdAt: string;
 }
 
 export interface StudentPageResponse {
@@ -12,4 +13,4 @@ export interface StudentPageResponse {
   hasNextPage: boolean;
 }
 
-export type CreateStudentRequest = Omit<StudentResponse, "_id">;
+export type CreateStudentRequest = Omit<StudentResponse, "_id" | "createdAt">;

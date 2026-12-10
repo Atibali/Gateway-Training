@@ -13,6 +13,7 @@ const response: StudentResponse = {
   name: "A Student",
   email: "student@example.com",
   course: "Computer Science",
+  createdAt: "2025-01-02T03:04:05.000Z",
 };
 
 function createRepository(emailExists = false) {
