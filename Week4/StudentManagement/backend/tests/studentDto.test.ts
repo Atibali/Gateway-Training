@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createStudentRequestSchema, toStudentResponse } from "../models/StudentDto";
+import {
+  createStudentRequestSchema,
+  studentPaginationQuerySchema,
+  toStudentResponse,
+} from "../models/StudentDto";
 
 describe("student request and response models", () => {
   it("trims and validates student creation input", () => {
@@ -31,5 +35,11 @@ describe("student request and response models", () => {
       email: "student@example.com",
       course: "Computer Science",
     });
+  });
+
+  it("defaults pagination and rejects page sizes over the maximum", () => {
+    expect(studentPaginationQuerySchema.parse({})).toEqual({ page: 1, pageSize: 10 });
+    expect(studentPaginationQuerySchema.safeParse({ page: "0" }).success).toBe(false);
+    expect(studentPaginationQuerySchema.safeParse({ pageSize: "51" }).success).toBe(false);
   });
 });

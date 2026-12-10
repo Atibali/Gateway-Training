@@ -5,4 +5,11 @@ export interface StudentResponse {
   course: string;
 }
 
+export interface StudentPageResponse {
+  students: StudentResponse[];
+  page: number;
+  pageSize: number;
+  hasNextPage: boolean;
+}
+
 export type CreateStudentRequest = Omit<StudentResponse, "_id">;

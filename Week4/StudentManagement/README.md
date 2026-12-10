@@ -146,6 +146,10 @@ The Express error middleware returns a consistent `{ success, message, statusCod
 
 Student creation accepts a Zod-validated `CreateStudentRequest`; list and create endpoints return the explicit `StudentResponse` shape, omitting database-only fields. `studentService` normalizes email addresses, rejects duplicates, and reports missing records. Its repository dependency is replaceable in unit tests, so these rules can be tested without MongoDB.
 
+## MongoDB query optimization (learning example)
+
+The student list now demonstrates query optimization in the running app: it loads ten records at a time, selects only displayed fields, uses lean documents, and sorts with an index. Use `cd backend; npm run explain:students` to inspect the query plan and execution statistics for the same database query.
+
 ## React error handling
 
 The app is wrapped in an `ErrorBoundary` for render-time failures. `getFriendlyErrorMessage` converts API errors into user-facing messages without exposing server details, and `ToastProvider` displays dismissible success/error notifications (for example, after creating a student).

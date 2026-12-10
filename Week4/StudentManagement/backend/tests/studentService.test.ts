@@ -20,6 +20,10 @@ function createRepository(emailExists = false) {
     existsByEmail: vi.fn(async (_email: string) => emailExists),
     create: vi.fn(async (_student: CreateStudentRequest) => response),
     findAll: vi.fn(async () => [response]),
+    findPage: vi.fn(async (_page: number, _pageSize: number) => ({
+      students: [response],
+      hasNextPage: false,
+    })),
     deleteById: vi.fn(async (_id: string) => true),
   };
 }
@@ -46,6 +50,17 @@ describe("student service", () => {
       statusCode: 409,
     });
     expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it("requests only the requested student page from the repository", async () => {
+    const repository = createRepository();
+    const service = createStudentService(repository);
+
+    await expect(service.getPage(2, 10)).resolves.toEqual({
+      students: [response],
+      hasNextPage: false,
+    });
+    expect(repository.findPage).toHaveBeenCalledWith(2, 10);
   });
 
   it("reports a missing student when a delete finds no record", async () => {

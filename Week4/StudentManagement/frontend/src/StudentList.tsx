@@ -5,16 +5,31 @@ import { authStorage } from "./auth/authStorage";
 import AddStudent from "./AddStudent";
 import { getFriendlyErrorMessage } from "./utils/errorMessage";
 
+const PAGE_SIZE = 10;
+
 function StudentList() {
   const [students, setStudents] = useState<StudentResponse[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const loadPage = (nextPage: number, refresh = false) => {
+    setLoading(true);
+    setError("");
+    setPage(nextPage);
+    if (refresh) setRefreshKey((current) => current + 1);
+  };
+
   useEffect(() => {
     let active = true;
-    studentService.getAll()
+    studentService.getPage(page, PAGE_SIZE)
       .then((data) => {
-        if (active) setStudents(data);
+        if (active) {
+          setStudents(data.students);
+          setHasNextPage(data.hasNextPage);
+        }
       })
       .catch((requestError: unknown) => {
         if (active) setError(getFriendlyErrorMessage(requestError, "Failed to load students."));
@@ -26,7 +41,7 @@ function StudentList() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [page, refreshKey]);
 
   const role = authStorage.getUser()?.role;
 
@@ -34,7 +49,7 @@ function StudentList() {
     <main>
       <h2>Students</h2>
       {(role === "Admin" || role === "Teacher") && (
-        <AddStudent onCreated={(student) => setStudents((current) => [student, ...current])} />
+        <AddStudent onCreated={() => loadPage(1, true)} />
       )}
 
       {loading && <p>Loading students...</p>}
@@ -49,6 +64,21 @@ function StudentList() {
           </li>
         ))}
       </ul>
+      {!loading && !error && students.length > 0 && (
+        <nav aria-label="Student list pagination">
+          <p>Page {page}</p>
+          <button type="button" disabled={page <= 1} onClick={() => loadPage(page - 1)}>
+            Previous
+          </button>
+          <button
+            type="button"
+            disabled={!hasNextPage}
+            onClick={() => loadPage(page + 1)}
+          >
+            Next
+          </button>
+        </nav>
+      )}
     </main>
   );
 }

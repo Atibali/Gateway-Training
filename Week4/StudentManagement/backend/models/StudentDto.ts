@@ -5,15 +5,25 @@ export const createStudentRequestSchema = z.object({
   email: z.string().trim().email(),
   course: z.string().trim().min(1),
 });
+export const studentPaginationQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(10),
+});
 export const studentIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid student ID");
 
 export type CreateStudentRequest = z.infer<typeof createStudentRequestSchema>;
+export type StudentPaginationQuery = z.infer<typeof studentPaginationQuerySchema>;
 
 export interface StudentResponse {
   _id: string;
   name: string;
   email: string;
   course: string;
+}
+
+export interface StudentPageData {
+  students: StudentResponse[];
+  hasNextPage: boolean;
 }
 
 export function toStudentResponse(student: {

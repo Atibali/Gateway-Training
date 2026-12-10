@@ -3,14 +3,33 @@ import { AppError } from "../middleware/AppError";
 import { authenticate } from "../middleware/authMiddleware";
 import { authorize } from "../middleware/roleMiddleware";
 import { validateBody } from "../middleware/validateBody";
-import { createStudentRequestSchema, studentIdSchema } from "../models/StudentDto";
+import {
+  createStudentRequestSchema,
+  studentIdSchema,
+  studentPaginationQuerySchema,
+} from "../models/StudentDto";
 import { studentService } from "../services/studentServiceInstance";
 
 const router = Router();
 
 router.use(authenticate);
 
-router.get("/", async (_req, res) => {
+router.get("/", async (req, res) => {
+  if (req.query.page !== undefined || req.query.pageSize !== undefined) {
+    const parsedQuery = studentPaginationQuerySchema.safeParse(req.query);
+    if (!parsedQuery.success) {
+      throw new AppError("Invalid pagination parameters", 400);
+    }
+
+    const { page, pageSize } = parsedQuery.data;
+    const result = await studentService.getPage(page, pageSize);
+    return res.json({
+      ...result,
+      page,
+      pageSize,
+    });
+  }
+
   const students = await studentService.getAll();
   return res.json(students);
 });

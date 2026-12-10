@@ -9,4 +9,6 @@ const studentSchema = new Schema(
   { timestamps: true }
 );
 
+studentSchema.index({ createdAt: -1, _id: -1 });
+
 export const Student = model("Student", studentSchema);

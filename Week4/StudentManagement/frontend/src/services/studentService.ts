@@ -1,7 +1,18 @@
 import apiClient from "../api/apiClient";
-import type { CreateStudentRequest, StudentResponse } from "../models/Student";
+import type {
+  CreateStudentRequest,
+  StudentPageResponse,
+  StudentResponse,
+} from "../models/Student";
 
 export const studentService = {
+  getPage: async (page: number, pageSize: number): Promise<StudentPageResponse> => {
+    const response = await apiClient.get<StudentPageResponse>("/students", {
+      params: { page, pageSize },
+    });
+    return response.data;
+  },
+
   getAll: async (): Promise<StudentResponse[]> => {
     const response = await apiClient.get<StudentResponse[]>("/students");
     return response.data;

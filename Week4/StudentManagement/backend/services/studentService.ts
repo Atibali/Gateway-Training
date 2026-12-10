@@ -1,16 +1,22 @@
 import { AppError } from "../middleware/AppError";
-import type { CreateStudentRequest, StudentResponse } from "../models/StudentDto";
+import type {
+  CreateStudentRequest,
+  StudentPageData,
+  StudentResponse,
+} from "../models/StudentDto";
 
 export interface StudentServiceRepository {
   existsByEmail(email: string): Promise<boolean>;
   create(student: CreateStudentRequest): Promise<StudentResponse>;
   findAll(): Promise<StudentResponse[]>;
+  findPage(page: number, pageSize: number): Promise<StudentPageData>;
   deleteById(id: string): Promise<boolean>;
 }
 
 export function createStudentService(repository: StudentServiceRepository) {
   return {
     getAll: () => repository.findAll(),
+    getPage: (page: number, pageSize: number) => repository.findPage(page, pageSize),
 
     async create(input: CreateStudentRequest): Promise<StudentResponse> {
       const student = { ...input, email: input.email.toLowerCase() };
