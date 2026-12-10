@@ -150,6 +150,10 @@ Student creation accepts a Zod-validated `CreateStudentRequest`; list and create
 
 The student list now demonstrates query optimization in the running app: it loads ten records at a time, selects only displayed fields, uses lean documents, and sorts with an index. Use `cd backend; npm run explain:students` to inspect the query plan and execution statistics for the same database query.
 
+## In-memory caching (learning example)
+
+The paginated student list uses a bounded 30-second in-memory cache. Successful student creation or deletion invalidates cached pages; the TTL also expires old entries. The cache stores only paginated list results, not authentication or write responses, and is local to one API process. See `backend\utils\ttlCache.ts` and `backend\services\studentServiceInstance.ts`.
+
 ## React error handling
 
 The app is wrapped in an `ErrorBoundary` for render-time failures. `getFriendlyErrorMessage` converts API errors into user-facing messages without exposing server details, and `ToastProvider` displays dismissible success/error notifications (for example, after creating a student).

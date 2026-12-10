@@ -10,6 +10,7 @@ export interface StudentServiceRepository {
   create(student: CreateStudentRequest): Promise<StudentResponse>;
   findAll(): Promise<StudentResponse[]>;
   findPage(page: number, pageSize: number): Promise<StudentPageData>;
+  invalidateStudentPagesCache(): void;
   deleteById(id: string): Promise<boolean>;
 }
 
@@ -24,13 +25,16 @@ export function createStudentService(repository: StudentServiceRepository) {
         throw new AppError("A student with that email already exists", 409);
       }
 
-      return repository.create(student);
+      const createdStudent = await repository.create(student);
+      repository.invalidateStudentPagesCache();
+      return createdStudent;
     },
 
     async delete(id: string): Promise<void> {
       if (!(await repository.deleteById(id))) {
         throw new AppError("Student not found", 404);
       }
+      repository.invalidateStudentPagesCache();
     },
   };
 }

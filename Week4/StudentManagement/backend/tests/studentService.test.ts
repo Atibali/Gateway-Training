@@ -24,6 +24,7 @@ function createRepository(emailExists = false) {
       students: [response],
       hasNextPage: false,
     })),
+    invalidateStudentPagesCache: vi.fn(),
     deleteById: vi.fn(async (_id: string) => true),
   };
 }
@@ -39,6 +40,7 @@ describe("student service", () => {
       ...request,
       email: "student@example.com",
     });
+    expect(repository.invalidateStudentPagesCache).toHaveBeenCalledOnce();
   });
 
   it("rejects an email that is already registered", async () => {
@@ -72,5 +74,14 @@ describe("student service", () => {
       message: "Student not found",
       statusCode: 404,
     });
+    expect(repository.invalidateStudentPagesCache).not.toHaveBeenCalled();
+  });
+
+  it("invalidates cached pages after deleting a student", async () => {
+    const repository = createRepository();
+    const service = createStudentService(repository);
+
+    await expect(service.delete("student-1")).resolves.toBeUndefined();
+    expect(repository.invalidateStudentPagesCache).toHaveBeenCalledOnce();
   });
 });
