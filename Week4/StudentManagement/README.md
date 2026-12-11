@@ -132,7 +132,7 @@ $env:PYTHONIOENCODING = "utf-8"
 st run openapi.yaml --url http://localhost:5000/api --exclude-checks unsupported_method
 ```
 
-The backend must have `JWT_SECRET` and MongoDB configured as usual. The sample excludes Schemathesis' `unsupported_method` check because the current Express fallback returns `404` (rather than `405`) for undocumented methods; remove that option to have Schemathesis report the difference. The contract is maintained in `api-contract\openapi.yaml`; add operations and their documented responses there as the API contract grows. The starter example intentionally excludes student and login operations, which require authentication and/or database test data.
+The backend must have `JWT_SECRET` and MongoDB configured as usual. The sample excludes Schemathesis' `unsupported_method` check because the current Express fallback returns `404` (rather than `405`) for undocumented methods; remove that option to have Schemathesis report the difference. The contract is maintained in `api-contract\openapi.yaml`; add operations and their documented responses there as the API contract grows. The starter example intentionally excludes student, login, and student-document operations, which require authentication and/or database test data.
 
 ## Backend logging
 
@@ -161,3 +161,13 @@ Student responses include `createdAt` as a UTC ISO string. The list formats that
 ## React error handling
 
 The app is wrapped in an `ErrorBoundary` for render-time failures. `getFriendlyErrorMessage` converts API errors into user-facing messages without exposing server details, and `ToastProvider` displays dismissible success/error notifications (for example, after creating a student).
+
+## Student documents: secure uploads (learning example)
+
+Admins and teachers can expand a student's **Documents** panel to upload or download a PDF, JPEG, or PNG. Multer accepts one file at a time, caps it at 5 MB, and checks the extension and declared media type; the route also checks the file signature. The API stores random server-generated filenames in `backend\uploads`, outside the frontend's public assets, and stores the original name and other metadata in MongoDB. Authenticated admin/teacher-only API routes list and download documents; files are never served as static public assets.
+
+The upload tests cover unauthenticated/unauthorized access, rejected types, invalid file signatures, and oversized files. Run them with `cd backend; npm test -- studentDocumentRoutes.test.ts`.
+
+## React performance and server-state caching (learning example)
+
+The student list uses TanStack React Query with a 30-second stale time. Creating a student invalidates the student-list queries, and uploading a document invalidates that student's document query so stale results are fetched again. `StudentList` uses `useMemo` to filter the current page, memoizes student rows with `React.memo`, and uses `useCallback` for stable event handlers. Dashboard and student-list routes are lazy-loaded; React Query's `QueryClientProvider` is set up in `frontend\src\main.tsx`.

@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler } from "express";
+import { MulterError } from "multer";
 import { logger } from "../config/logger";
 import { AppError } from "./AppError";
 
@@ -17,6 +18,15 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     error !== null &&
     "type" in error &&
     error.type === "entity.parse.failed";
+
+  if (error instanceof MulterError) {
+    const statusCode = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+    const message = error.code === "LIMIT_FILE_SIZE"
+      ? "Document must be 5 MB or smaller"
+      : "Invalid document upload";
+    logger.warn({ err: error, statusCode }, message);
+    return res.status(statusCode).json({ success: false, message, statusCode });
+  }
 
   if (error instanceof AppError && error.statusCode < 500) {
     logger.warn({ err: error, statusCode: error.statusCode }, error.message);

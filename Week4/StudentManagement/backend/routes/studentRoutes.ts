@@ -3,6 +3,7 @@ import { AppError } from "../middleware/AppError";
 import { authenticate } from "../middleware/authMiddleware";
 import { authorize } from "../middleware/roleMiddleware";
 import { validateBody } from "../middleware/validateBody";
+import studentDocumentRoutes from "./studentDocumentRoutes";
 import {
   createStudentRequestSchema,
   studentIdSchema,
@@ -13,6 +14,7 @@ import { studentService } from "../services/studentServiceInstance";
 const router = Router();
 
 router.use(authenticate);
+router.use("/:studentId/documents", studentDocumentRoutes);
 
 router.get("/", async (req, res) => {
   if (req.query.page !== undefined || req.query.pageSize !== undefined) {

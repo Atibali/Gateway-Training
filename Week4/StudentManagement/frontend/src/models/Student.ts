@@ -13,4 +13,12 @@ export interface StudentPageResponse {
   hasNextPage: boolean;
 }
 
+export interface StudentDocumentResponse {
+  _id: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  createdAt: string;
+}
+
 export type CreateStudentRequest = Omit<StudentResponse, "_id" | "createdAt">;

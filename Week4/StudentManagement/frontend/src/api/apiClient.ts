@@ -12,6 +12,10 @@ const apiClient = axios.create({
 apiClient.interceptors.request.use((config) => {
   const token = authStorage.getToken();
 
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    config.headers.delete("Content-Type");
+  }
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
