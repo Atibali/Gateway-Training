@@ -6,6 +6,7 @@ using ProductApi.Models;
 using ProductApi.Services;
 using ProductApi.Validators;
 using FluentValidation;
+using System.Threading.RateLimiting;
 
 SQLitePCL.Batteries_V2.Init();
 
@@ -23,6 +24,41 @@ builder.Services.AddHttpLogging(options =>
         Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.RequestMethod |
         Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.RequestPath |
         Microsoft.AspNetCore.HttpLogging.HttpLoggingFields.ResponseStatusCode;
+});
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    var rateLimitPermitLimit = builder.Configuration.GetValue("RateLimiting:PermitLimit", 10);
+    var rateLimitWindowSeconds = builder.Configuration.GetValue("RateLimiting:WindowSeconds", 60);
+    if (rateLimitPermitLimit < 1 || rateLimitWindowSeconds < 1)
+    {
+        throw new InvalidOperationException(
+            "RateLimiting:PermitLimit and RateLimiting:WindowSeconds must be greater than zero.");
+    }
+
+    options.AddPolicy("ProductApi", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = rateLimitPermitLimit,
+                Window = TimeSpan.FromSeconds(rateLimitWindowSeconds),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+});
+builder.Services.AddHttpsRedirection(options =>
+{
+    var httpsPort = builder.Configuration.GetValue<int?>("HttpsRedirection:HttpsPort");
+    if (httpsPort.HasValue)
+    {
+        options.HttpsPort = httpsPort.Value;
+    }
 });
 var productDatabaseConnection = builder.Configuration.GetConnectionString("ProductDatabase")
     ?? throw new InvalidOperationException("The ProductDatabase connection string is not configured.");
@@ -57,7 +93,23 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseHttpLogging();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
+    context.Response.Headers.TryAdd("X-Frame-Options", "DENY");
+    context.Response.Headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+    context.Response.Headers.TryAdd("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+    context.Response.Headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    await next();
+});
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+app.UseHttpsRedirection();
+app.UseRouting();
 app.UseCors("AngularPolicy");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseExceptionHandler(exceptionApp =>

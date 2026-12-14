@@ -2,7 +2,7 @@
 
 ## Scope
 
-Verify the Product API's authenticated product lifecycle: list and read products, create, update, and delete. Cover role enforcement, missing resources, and duplicate names. Test data is held in memory for the test host and discarded when it closes; persistence, UI behavior, load/performance, and external identity-provider integration are out of scope.
+Verify the Product API's authenticated product lifecycle: list and read products, create, update, and delete. Cover role enforcement, missing resources, duplicate names, rate limiting, HTTPS redirection, HSTS, and security headers. Test data is held in memory for the test host and discarded when it closes; persistence, UI behavior, load/performance, and external identity-provider integration are out of scope.
 
 ## Test levels
 
@@ -14,6 +14,7 @@ Verify the Product API's authenticated product lifecycle: list and read products
 
 - **Pass:** All tests pass; create returns 201 with an ID, read/update return 200, delete returns 204, and a deleted or unknown ID returns 404.
 - **Negative checks:** Missing credentials return 401; a reader attempting a write returns 403; a duplicate product name returns 409. Duplicate-name matching is case-insensitive.
+- **Security middleware:** More than the configured per-client fixed-window request limit returns 429; HTTP redirects to HTTPS; production HTTPS responses include HSTS; API responses include the configured security headers.
 - **Release gate:** Both shards complete successfully; a failing shard blocks acceptance.
 
 ## Risks and assumptions

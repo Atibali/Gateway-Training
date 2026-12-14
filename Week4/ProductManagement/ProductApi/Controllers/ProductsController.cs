@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using FluentValidation;
 using ProductApi.DTOs;
 using ProductApi.Models;
@@ -11,6 +12,7 @@ namespace ProductApi.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
+[EnableRateLimiting("ProductApi")]
 public class ProductsController : ControllerBase
 {
     private readonly ProductService _service;

@@ -130,17 +130,33 @@ public sealed class ProductApiFactory : WebApplicationFactory<Program>
     private readonly string _databasePath = Path.Combine(
         Path.GetTempPath(),
         $"ProductApiTests-{Guid.NewGuid():N}.db");
+    public IReadOnlyDictionary<string, string?> ConfigurationOverrides { get; set; }
+        = new Dictionary<string, string?>();
+    public string? EnvironmentName { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        if (EnvironmentName is not null)
+        {
+            builder.UseEnvironment(EnvironmentName);
+        }
+
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
-            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            var settings = new Dictionary<string, string?>
             {
                 ["Authentication:ApiKeys:ProductReader"] = "test-reader-key",
                 ["Authentication:ApiKeys:ProductWriter"] = "test-writer-key",
-                ["ConnectionStrings:ProductDatabase"] = $"Data Source={_databasePath}"
-            });
+                ["ConnectionStrings:ProductDatabase"] = $"Data Source={_databasePath}",
+                ["RateLimiting:PermitLimit"] = "100",
+                ["RateLimiting:WindowSeconds"] = "60"
+            };
+            foreach (var (key, value) in ConfigurationOverrides)
+            {
+                settings[key] = value;
+            }
+
+            configuration.AddInMemoryCollection(settings);
         });
     }
 
