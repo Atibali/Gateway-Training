@@ -1,7 +1,7 @@
 import { Injectable,inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Product } from './product.model';
+import { CreateProduct, Product } from './product.model';
 import { environment } from '../../../environments/environment';
 
 @Injectable({
@@ -26,7 +26,7 @@ export class ProductService {
   }
 
   // POST: Add a new product
-  addProduct(product: Product): Observable<Product> {
+  addProduct(product: CreateProduct): Observable<Product> {
     return this.http.post<Product>(this.apiUrl, product, {
       headers: this.writerHeaders()
     });

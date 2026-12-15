@@ -4,3 +4,5 @@ export interface Product {
     price: number;
     stock: number;
 }
+
+export type CreateProduct = Omit<Product, 'id'>;

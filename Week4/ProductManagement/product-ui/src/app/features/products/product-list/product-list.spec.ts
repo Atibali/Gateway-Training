@@ -1,23 +1,26 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject } from 'rxjs';
+import { Subject, of } from 'rxjs';
+import { vi } from 'vitest';
 
 import { ProductListComponent } from './product-list';
-import { Product } from '../product.model';
+import { CreateProduct, Product } from '../product.model';
 import { ProductService } from '../product';
 
 describe('ProductList', () => {
   let component: ProductListComponent;
   let fixture: ComponentFixture<ProductListComponent>;
   let products: Subject<Product[]>;
+  let addProduct: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     products = new Subject<Product[]>();
+    addProduct = vi.fn((product: CreateProduct) => of({ id: 2, ...product }));
     await TestBed.configureTestingModule({
       imports: [ProductListComponent],
       providers: [
         {
           provide: ProductService,
-          useValue: { getProducts: () => products.asObservable() },
+          useValue: { getProducts: () => products.asObservable(), addProduct },
         },
       ],
     }).compileComponents();
@@ -54,5 +57,28 @@ describe('ProductList', () => {
     response.push({ id: 2, name: 'Mouse', price: 800, stock: 25 });
 
     expect(component.products()).toHaveLength(1);
+  });
+
+  it('does not submit invalid input', () => {
+    component.productForm.setValue({ name: 'x', price: 0, stock: -1 });
+
+    component.submitProduct();
+
+    expect(addProduct).not.toHaveBeenCalled();
+  });
+
+  it('submits valid input and renders product names as text', async () => {
+    const unsafeMarkup = '<img src=x onerror=alert(1)>';
+    products.next([]);
+    fixture.detectChanges();
+    component.productForm.setValue({ name: unsafeMarkup, price: 50, stock: 2 });
+
+    component.submitProduct();
+    fixture.detectChanges();
+
+    expect(addProduct).toHaveBeenCalledWith({ name: unsafeMarkup, price: 50, stock: 2 });
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain(unsafeMarkup);
+    expect(component.saveSuccessMessage()).toBe('Product added successfully.');
   });
 });

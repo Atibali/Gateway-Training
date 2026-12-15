@@ -2,6 +2,51 @@
 
   <h1>Product Management</h1>
 
+  <section class="security-demo" aria-labelledby="create-product-heading">
+    <h2 id="create-product-heading">Add a product</h2>
+    <p>Input rules improve usability in the browser; the API validates the request again.</p>
+
+    <form [formGroup]="productForm" (ngSubmit)="submitProduct()">
+      <label for="product-name">Name</label>
+      <input id="product-name" formControlName="name" maxlength="50">
+      @if (productForm.controls.name.touched && productForm.controls.name.invalid) {
+        <p class="field-error">Enter a name between 2 and 50 characters.</p>
+      }
+
+      <label for="product-price">Price (INR)</label>
+      <input id="product-price" type="number" formControlName="price" min="1" max="1000000">
+      @if (productForm.controls.price.touched && productForm.controls.price.invalid) {
+        <p class="field-error">Enter a price from 1 to 1,000,000.</p>
+      }
+
+      <label for="product-stock">Stock</label>
+      <input id="product-stock" type="number" formControlName="stock" min="0" max="10000">
+      @if (productForm.controls.stock.touched && productForm.controls.stock.invalid) {
+        <p class="field-error">Enter stock from 0 to 10,000.</p>
+      }
+
+      <button type="submit" [disabled]="productForm.invalid || isSaving()">
+        {{ isSaving() ? 'Saving...' : 'Add product' }}
+      </button>
+    </form>
+
+    @if (saveErrorMessage()) {
+      <p class="error" role="alert">{{ saveErrorMessage() }}</p>
+    }
+    @if (saveSuccessMessage()) {
+      <p class="success" role="status">{{ saveSuccessMessage() }}</p>
+    }
+
+    <details>
+      <summary>Security notes</summary>
+      <ul>
+        <li>The API applies request validation, and EF Core LINQ queries parameterize database values.</li>
+        <li>Product names use Angular interpolation, which renders text safely; avoid <code>innerHTML</code>.</li>
+        <li>Check NuGet dependencies with <code>dotnet list package --vulnerable</code> from the API project directory.</li>
+      </ul>
+    </details>
+  </section>
+
   @if (isLoading()) {
     <p>Loading products...</p>
   }
