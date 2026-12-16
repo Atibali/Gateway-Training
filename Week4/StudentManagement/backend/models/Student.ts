@@ -5,6 +5,7 @@ const studentSchema = new Schema(
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     course: { type: String, required: true, trim: true },
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: false, index: true },
   },
   { timestamps: true }
 );

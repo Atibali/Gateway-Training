@@ -2,7 +2,8 @@ import { model, Schema, Types } from "mongoose";
 
 export type StudentDocumentMimeType = "application/pdf" | "image/jpeg" | "image/png";
 
-interface StudentDocumentRecord {
+export interface StudentDocumentRecord {
+  _id: Types.ObjectId;
   studentId: Types.ObjectId;
   storageName: string;
   originalName: string;

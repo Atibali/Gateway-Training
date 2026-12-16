@@ -44,21 +44,31 @@ npm run dev
 
 Open the frontend URL printed by Vite, usually `http://localhost:5173`. The frontend connects to `http://localhost:5000/api` by default.
 
-## Create the first admin account
+## Login credentials
 
-After configuring `backend\.env`, run this in the backend folder:
+This project does **not** ship with default or pre-seeded login credentials. Accounts are stored in your MongoDB `users` collection (`backend\models\User.ts`).
+
+### Create the first admin account
+
+After configuring `backend\.env` (`MONGODB_URI` and `JWT_SECRET`), run this in the `backend` folder:
 
 ```powershell
+cd backend
 npm run create-admin
 ```
 
-Enter the admin name, email, and password when prompted. Then log in through the frontend.
+The script (`backend\scripts\createAdmin.ts`) prompts for:
+- **Admin name** (required)
+- **Admin email** (required)
+- **Admin password** (at least 8 characters)
 
-## Student login
+Once created, sign in at `http://localhost:5173/login` with the email and password you entered.
 
-The login page accepts an email and password for an account that already exists in MongoDB. This project currently has no student self-registration or student-account creation command; `npm run create-admin` creates an admin account only. A student account must be provisioned before a student can log in.
+### Teacher and student accounts
 
-Students can view the student list. Admins and teachers can add students, and only admins can delete them through the API.
+The login page accepts an email and password for an account that already exists in MongoDB. This project currently has no self-registration or CLI seed command for `Teacher` or `Student` accounts; `npm run create-admin` creates an `Admin` account only. To sign in as a `Teacher` or `Student`, insert a user document in MongoDB with a bcrypt-hashed `password` and `role` set to `"Teacher"` or `"Student"`.
+
+Students can view the student list (and their own linked record via `GET /api/students/:id`). Admins and teachers can add students and manage student documents, and only admins can delete students through the API.
 
 ## Checks
 
@@ -171,3 +181,11 @@ The upload tests cover unauthenticated/unauthorized access, rejected types, inva
 ## React performance and server-state caching (learning example)
 
 The student list uses TanStack React Query with a 30-second stale time. Creating a student invalidates the student-list queries, and uploading a document invalidates that student's document query so stale results are fetched again. `StudentList` uses `useMemo` to filter the current page, memoizes student rows with `React.memo`, and uses `useCallback` for stable event handlers. Dashboard and student-list routes are lazy-loaded; React Query's `QueryClientProvider` is set up in `frontend\src\main.tsx`.
+
+## API security headers, rate limiting, and authorization (learning example)
+
+- **Secure headers (`helmet`)**: `backend\app.ts` applies `helmet()` to set security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, etc.) and remove `X-Powered-By`.
+- **Rate limiting (`express-rate-limit`)**: `backend\middleware\rateLimitMiddleware.ts` provides a general `/api` rate limiter (100 requests per 15 minutes, leaving `/api/health` exempt) and a stricter limiter on `/api/auth/login` (10 requests per 15 minutes) that return structured `429` JSON errors and `RateLimit` headers.
+- **Role and ownership authorization (`403` vs `404`)**: `backend\middleware\authorizationMiddleware.ts` (`authorizeOwnerOrRole`) enforces coarse-grained roles before querying MongoDB (`403` for disallowed roles), checks resource existence (`404` when missing), allows configured bypass roles, and demonstrates both `403` vs `404` ownership failure behaviors:
+  - `DELETE /api/students/:studentId/documents/:documentId` (`backend\routes\studentDocumentRoutes.ts`) allows `Admin` to delete any document and `Teacher` to delete only documents they uploaded (`403` if uploaded by someone else, `404` if missing or belonging to another student).
+  - `GET /api/students/:id` (`backend\routes\studentRoutes.ts`) allows `Admin`/`Teacher` to read any student record and `Student` users to read only their own linked record (`userId`), returning `404` instead of `403` for other IDs to prevent ID enumeration.

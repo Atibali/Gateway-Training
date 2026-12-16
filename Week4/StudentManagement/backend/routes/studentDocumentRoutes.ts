@@ -1,11 +1,11 @@
-import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import { basename, join } from "node:path";
 import { Router } from "express";
 import { AppError } from "../middleware/AppError";
+import { authorizeOwnerOrRole } from "../middleware/authorizationMiddleware";
 import { authorize } from "../middleware/roleMiddleware";
 import { Student } from "../models/Student";
-import { StudentDocument } from "../models/StudentDocument";
+import { StudentDocument, type StudentDocumentRecord } from "../models/StudentDocument";
 import { studentIdSchema } from "../models/StudentDto";
 import { logger } from "../config/logger";
 import {
@@ -17,6 +17,14 @@ import {
 } from "../utils/studentDocumentUpload";
 
 const router = Router({ mergeParams: true });
+const storedDocumentNamePattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\.(?:pdf|jpg|png)$/i;
+
+function parseDocumentId(rawDocumentId: unknown): string {
+  if (typeof rawDocumentId !== "string" || !/^[\da-f]{24}$/i.test(rawDocumentId)) {
+    throw new AppError("Invalid document ID", 400);
+  }
+  return rawDocumentId;
+}
 
 router.use(authorize("Admin", "Teacher"));
 
@@ -105,10 +113,7 @@ router.post("/", studentDocumentUpload.single("document"), async (req, res) => {
 });
 
 router.get("/:documentId/download", async (req, res, next) => {
-  const documentId = req.params["documentId"];
-  if (typeof documentId !== "string" || !/^[\da-f]{24}$/i.test(documentId)) {
-    throw new AppError("Invalid document ID", 400);
-  }
+  const documentId = parseDocumentId(req.params["documentId"]);
   const document = await StudentDocument.findOne({
     _id: documentId,
     studentId: res.locals.studentId,
@@ -116,7 +121,7 @@ router.get("/:documentId/download", async (req, res, next) => {
   if (!document) {
     throw new AppError("Document not found", 404);
   }
-  if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\.(?:pdf|jpg|png)$/i.test(document.storageName)) {
+  if (!storedDocumentNamePattern.test(document.storageName)) {
     throw new Error("Invalid stored document filename");
   }
 
@@ -134,5 +139,53 @@ router.get("/:documentId/download", async (req, res, next) => {
     if (error) next(error);
   });
 });
+
+router.delete(
+  "/:documentId",
+  (req, _res, next) => {
+    parseDocumentId(req.params["documentId"]);
+    return next();
+  },
+  authorizeOwnerOrRole<StudentDocumentRecord>({
+    allowedRoles: ["Admin", "Teacher"],
+    bypassRoles: ["Admin"],
+    loadResource: async (req, res) =>
+      await StudentDocument.findOne({
+        _id: req.params["documentId"],
+        studentId: res.locals.studentId,
+      }),
+    getOwnerId: (document) => document.uploadedBy.toString(),
+    // Teachers already have read access to the student's document list, so return 403 when
+    // deleting someone else's upload (while cross-student or missing IDs return 404 above).
+    unauthorizedStatus: 403,
+    forbiddenMessage: "Only the uploader or an Admin can delete this document",
+    notFoundMessage: "Document not found",
+    attachResource: (res, document) => {
+      res.locals.studentDocument = document;
+    },
+  }),
+  async (_req, res) => {
+    const document = res.locals.studentDocument as StudentDocumentRecord;
+    if (!storedDocumentNamePattern.test(document.storageName)) {
+      throw new Error("Invalid stored document filename");
+    }
+
+    await StudentDocument.deleteOne({
+      _id: document._id,
+      studentId: res.locals.studentId,
+    });
+
+    const filePath = join(studentDocumentDirectory, document.storageName);
+    try {
+      await fs.unlink(filePath);
+    } catch (error) {
+      if (!(typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT")) {
+        throw error;
+      }
+    }
+
+    return res.status(204).end();
+  }
+);
 
 export default router;
