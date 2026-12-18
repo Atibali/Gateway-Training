@@ -9,6 +9,7 @@ import {
   createAuthRateLimiter,
   type RateLimiterOverrides,
 } from "./middleware/rateLimitMiddleware";
+import { rejectNoSqlInjection } from "./middleware/sanitizeNoSql";
 import authRoutes from "./routes/authRoutes";
 import studentRoutes from "./routes/studentRoutes";
 
@@ -23,6 +24,7 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(morgan("tiny"));
   app.use(cors({ origin: process.env.FRONTEND_ORIGIN || "http://localhost:5173" }));
   app.use(express.json());
+  app.use(rejectNoSqlInjection);
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
   app.use("/api", createApiRateLimiter(options.apiRateLimit));
   app.use("/api/auth/login", createAuthRateLimiter(options.authRateLimit));

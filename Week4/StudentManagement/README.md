@@ -189,3 +189,15 @@ The student list uses TanStack React Query with a 30-second stale time. Creating
 - **Role and ownership authorization (`403` vs `404`)**: `backend\middleware\authorizationMiddleware.ts` (`authorizeOwnerOrRole`) enforces coarse-grained roles before querying MongoDB (`403` for disallowed roles), checks resource existence (`404` when missing), allows configured bypass roles, and demonstrates both `403` vs `404` ownership failure behaviors:
   - `DELETE /api/students/:studentId/documents/:documentId` (`backend\routes\studentDocumentRoutes.ts`) allows `Admin` to delete any document and `Teacher` to delete only documents they uploaded (`403` if uploaded by someone else, `404` if missing or belonging to another student).
   - `GET /api/students/:id` (`backend\routes\studentRoutes.ts`) allows `Admin`/`Teacher` to read any student record and `Student` users to read only their own linked record (`userId`), returning `404` instead of `403` for other IDs to prevent ID enumeration.
+
+## Input safety, dependency checks, and React security (learning example)
+
+- **Input safety**:
+  - **Preventing NoSQL injection**: `backend\middleware\sanitizeNoSql.ts` (`rejectNoSqlInjection`) is mounted in `backend\app.ts` to reject any request body or query object containing MongoDB operator keys (`$...`) or dot-notation keys (`.`) with `400`, alongside strict Mongoose/Zod string typing.
+  - **Validating every input**: `backend\middleware\validateBody.ts` validates request bodies with Zod schemas (`createStudentRequestSchema`, `loginSchema`), while route handlers validate query parameters (`studentPaginationQuerySchema`) and ObjectId path parameters (`studentIdSchema`, `parseDocumentId`).
+  - **Safe file handling**: `backend\utils\studentDocumentUpload.ts` and `backend\routes\studentDocumentRoutes.ts` enforce a 5 MB size cap, allow only `.pdf`/`.jpg`/`.png` extensions and MIME types, verify file magic bytes (`hasValidFileSignature`), sanitize `originalName`, generate random UUID filenames stored outside public static assets, and write with `{ flag: "wx" }`.
+- **Dependency checks (`npm audit`)**:
+  - Run `npm audit --omit=dev` in `backend` and `frontend` to check production dependencies for known vulnerabilities.
+- **React security**:
+  - **Built-in XSS escaping & avoiding `dangerouslySetInnerHTML`**: React escapes text interpolated in JSX (`{student.name}`, `{student.email}`) by default, and the frontend never uses `dangerouslySetInnerHTML`. `frontend\src\StudentList.test.tsx` verifies that `<script>` and `<img>` payloads in student fields render as plain text.
+  - **Where to keep the token**: `frontend\src\auth\authStorage.ts` stores the JWT in `localStorage` for simplicity in this local SPA; for higher-security production apps, prefer an `HttpOnly; Secure; SameSite=Strict` cookie set by the backend so JavaScript cannot read the token if an XSS bug ever occurs.
